@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SmartCure</title>
+    <link rel="stylesheet" href="static/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h1>SmartCure</h1>
+            <span class="tagline">Intelligent Curing Solutions</span>
+        </div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/dashboard" class="active">Dashboard</a>
+            <a href="/docs" target="_blank">API Docs</a>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h3>Navigation</h3>
+                <ul class="sidebar-menu">
+                    <li><a href="#" data-section="optimization" class="active">Optimization</a></li>
+                    <li><a href="#" data-section="prediction">Prediction</a></li>
+                    <li><a href="#" data-section="weather">Live Weather</a></li>
+                    <li><a href="#" data-section="mix-designs">Mix Designs</a></li>
+                    <li><a href="#" data-section="projects">Projects</a></li>
+                    <li><a href="#" data-section="analytics">Model Analytics</a></li>
+                </ul>
+            </div>
+            <div class="sidebar-section">
+                <h3>Quick Stats</h3>
+                <div class="stat-card mini">
+                    <span class="stat-label">Mix Designs</span>
+                    <span class="stat-value" id="stat-mix-count">-</span>
+                </div>
+                <div class="stat-card mini">
+                    <span class="stat-label">Projects</span>
+                    <span class="stat-value" id="stat-project-count">-</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Optimization Section -->
+            <section id="optimization" class="section active">
+                <div class="section-header">
+                    <h2>Curing Optimization</h2>
+                    <p class="section-desc">Find optimal curing strategies for your precast elements</p>
+                </div>
+                
+                <!-- City Presets -->
+                <div class="city-presets-container">
+                    <h4>Quick City Presets (India)</h4>
+                    <div class="city-buttons" id="city-buttons">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div class="form-container">
+                    <form id="optimizationForm" onsubmit="runOptimization(event)">
+                        <!-- Mix Design Section -->
+                        <div class="form-section">
+                            <h4>Mix Design (kg/m³)</h4>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="opt-cement">Cement</label>
+                                    <input type="number" id="opt-cement" value="380" min="100" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-water">Water</label>
+                                    <input type="number" id="opt-water" value="165" min="50" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-coarse">Coarse Aggregate</label>
+                                    <input type="number" id="opt-coarse" value="950" min="0" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-fine">Fine Aggregate</label>
+                                    <input type="number" id="opt-fine" value="780" min="0" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-slag">Blast Furnace Slag</label>
+                                    <input type="number" id="opt-slag" value="50" min="0" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-flyash">Fly Ash</label>
+                                    <input type="number" id="opt-flyash" value="20" min="0" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-sp">Superplasticizer</label>
+                                    <input type="number" id="opt-sp" value="6.5" min="0" step="0.1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Production Parameters -->
+                        <div class="form-section">
+                            <h4>Production Parameters</h4>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="opt-target">Target Strength (MPa)</label>
+                                    <input type="number" id="opt-target" value="20" min="5" max="100" step="0.5">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-moulds">Number of Moulds</label>
+                                    <input type="number" id="opt-moulds" value="10" min="1" max="100">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-element">Element Type</label>
+                                    <select id="opt-element">
+                                        <option value="slab">Slab</option>
+                                        <option value="beam">Beam</option>
+                                        <option value="column">Column</option>
+                                        <option value="wall">Wall</option>
+                                        <option value="wall_panel">Wall Panel</option>
+                                        <option value="paver">Paver</option>
+                                        <option value="girder">Girder</option>
+                                        <option value="foundation">Foundation</option>
+                                        <option value="tunnel_segment">Tunnel Segment</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-project">Project Type</label>
+                                    <select id="opt-project">
+                                        <option value="building">Building</option>
+                                        <option value="infrastructure">Infrastructure</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Climate Conditions -->
+                        <div class="form-section">
+                            <h4>Climate Conditions</h4>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="opt-region">Region/Climate</label>
+                                    <select id="opt-region">
+                                        <option value="coastal">Coastal</option>
+                                        <option value="hot_dry">Hot & Dry</option>
+                                        <option value="hot_humid">Hot & Humid</option>
+                                        <option value="composite" selected>Composite</option>
+                                        <option value="cold">Cold</option>
+                                        <option value="temperate">Temperate</option>
+                                        <option value="arid">Arid</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-ambient">Ambient Temp (°C)</label>
+                                    <input type="number" id="opt-ambient" value="30" min="-10" max="50" step="0.5">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-humidity">Humidity (%)</label>
+                                    <input type="number" id="opt-humidity" value="60" min="0" max="100" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="opt-rainfall">Rainfall (mm/day)</label>
+                                    <input type="number" id="opt-rainfall" value="0" min="0" max="500" step="0.5">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">Run Optimization</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetOptimizationForm()">Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Results -->
+                <div id="optimization-results" class="results-container hidden">
+                    <h3>Optimization Results</h3>
+                    <div id="opt-warnings" class="warnings-box hidden"></div>
+                    <div id="opt-strategies" class="strategies-grid"></div>
+                    <div id="opt-comparison" class="comparison-box hidden"></div>
+                    <div id="opt-consultation" class="consultation-box hidden"></div>
+                </div>
+            </section>
+
+            <!-- Prediction Section -->
+            <section id="prediction" class="section hidden">
+                <div class="section-header">
+                    <h2>Strength Prediction</h2>
+                    <p class="section-desc">Predict concrete strength at any age</p>
+                </div>
+
+                <div class="form-container">
+                    <form id="predictionForm" onsubmit="runPrediction(event)">
+                        <div class="form-section">
+                            <h4>Mix Design (kg/m³)</h4>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="pred-cement">Cement</label>
+                                    <input type="number" id="pred-cement" value="380" min="100">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-water">Water</label>
+                                    <input type="number" id="pred-water" value="165" min="50">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-coarse">Coarse Aggregate</label>
+                                    <input type="number" id="pred-coarse" value="950" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-fine">Fine Aggregate</label>
+                                    <input type="number" id="pred-fine" value="780" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-slag">Blast Furnace Slag</label>
+                                    <input type="number" id="pred-slag" value="50" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-flyash">Fly Ash</label>
+                                    <input type="number" id="pred-flyash" value="20" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-sp">Superplasticizer</label>
+                                    <input type="number" id="pred-sp" value="6.5" min="0" step="0.1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Curing Conditions</h4>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="pred-age">Age (days)</label>
+                                    <input type="number" id="pred-age" value="7" min="0.25" max="365" step="0.25">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-temp">Curing Temp (°C)</label>
+                                    <input type="number" id="pred-temp" value="25" min="5" max="80">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-method">Curing Method</label>
+                                    <select id="pred-method">
+                                        <option value="0">Cold Curing</option>
+                                        <option value="1" selected>Ambient/Water Curing</option>
+                                        <option value="2">Hot Curing</option>
+                                        <option value="3">Steam Curing</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">Predict Strength</button>
+                            <button type="button" class="btn btn-secondary" onclick="simulateCurve()">Simulate Curve</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Prediction Result -->
+                <div id="prediction-result" class="result-card hidden">
+                    <div class="result-main">
+                        <span class="result-label">Predicted Strength</span>
+                        <span class="result-value" id="pred-strength-value">-</span>
+                        <span class="result-unit">MPa</span>
+                    </div>
+                </div>
+
+                <!-- Strength Curve Chart -->
+                <div id="curve-chart-container" class="chart-container hidden">
+                    <h4>Strength Development Curve</h4>
+                    <canvas id="strengthCurveChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Weather Section -->
+            <section id="weather" class="section hidden">
+                <div class="section-header">
+                    <h2>Live Weather Conditions</h2>
+                    <p class="section-desc">Fetch real-time weather for optimization</p>
+                </div>
+
+                <div class="form-container compact">
+                    <form id="weatherForm" onsubmit="fetchWeather(event)">
+                        <div class="form-row inline">
+                            <div class="form-group flex-grow">
+                                <label for="weather-place">Location</label>
+                                <input type="text" id="weather-place" placeholder="Enter city name (e.g., Mumbai, Delhi)">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Fetch Weather</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Weather Result -->
+                <div id="weather-result" class="weather-card hidden">
+                    <div class="weather-header">
+                        <h3 id="weather-place-name">-</h3>
+                        <span id="weather-country" class="weather-country">-</span>
+                    </div>
+                    <div class="weather-grid">
+                        <div class="weather-item">
+                            <span class="weather-icon">🌡️</span>
+                            <span class="weather-value" id="weather-temp">-</span>
+                            <span class="weather-label">Temperature (°C)</span>
+                        </div>
+                        <div class="weather-item">
+                            <span class="weather-icon">💧</span>
+                            <span class="weather-value" id="weather-humidity">-</span>
+                            <span class="weather-label">Humidity (%)</span>
+                        </div>
+                        <div class="weather-item">
+                            <span class="weather-icon">🌧️</span>
+                            <span class="weather-value" id="weather-rainfall">-</span>
+                            <span class="weather-label">Rainfall (mm/day)</span>
+                        </div>
+                        <div class="weather-item">
+                            <span class="weather-icon">🌍</span>
+                            <span class="weather-value" id="weather-region">-</span>
+                            <span class="weather-label">Suggested Region</span>
+                        </div>
+                    </div>
+                    <div class="weather-actions">
+                        <button class="btn btn-primary" onclick="useWeatherForOptimization()">Use for Optimization</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Mix Designs Section -->
+            <section id="mix-designs" class="section hidden">
+                <div class="section-header">
+                    <h2>Mix Designs</h2>
+                    <button class="btn btn-primary" onclick="showMixDesignForm()">+ New Mix Design</button>
+                </div>
+                
+                <div id="mix-design-form" class="form-container hidden">
+                    <h3 id="mix-form-title">Create Mix Design</h3>
+                    <form id="mixDesignForm" onsubmit="saveMixDesign(event)">
+                        <input type="hidden" id="mix-id">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="mix-name">Name *</label>
+                                <input type="text" id="mix-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mix-description">Description</label>
+                                <input type="text" id="mix-description">
+                            </div>
+                        </div>
+                        <h4>Mix Components (kg/m³)</h4>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="mix-cement">Cement *</label>
+                                <input type="number" id="mix-cement" value="380" min="1" step="0.1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mix-water">Water *</label>
+                                <input type="number" id="mix-water" value="165" min="1" step="0.1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mix-coarse">Coarse Aggregate *</label>
+                                <input type="number" id="mix-coarse" value="950" min="1" step="0.1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mix-fine">Fine Aggregate *</label>
+                                <input type="number" id="mix-fine" value="780" min="1" step="0.1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mix-slag">Blast Furnace Slag</label>
+                                <input type="number" id="mix-slag" value="50" min="0" step="0.1">
+                            </div>
+                            <div class="form-group">
+                                <label for="mix-flyash">Fly Ash</label>
+                                <input type="number" id="mix-flyash" value="20" min="0" step="0.1">
+                            </div>
+                            <div class="form-group">
+                                <label for="mix-sp">Superplasticizer</label>
+                                <input type="number" id="mix-sp" value="6.5" min="0" step="0.1">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideMixDesignForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="mix-designs-list" class="data-list">
+                    <p class="loading">Loading mix designs...</p>
+                </div>
+            </section>
+
+            <!-- Projects Section -->
+            <section id="projects" class="section hidden">
+                <div class="section-header">
+                    <h2>Projects</h2>
+                    <button class="btn btn-primary" onclick="showProjectForm()">+ New Project</button>
+                </div>
+
+                <div id="project-form" class="form-container hidden">
+                    <h3 id="project-form-title">Create Project</h3>
+                    <form id="projectForm" onsubmit="saveProject(event)">
+                        <input type="hidden" id="project-id">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="project-name">Name *</label>
+                                <input type="text" id="project-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="project-description">Description</label>
+                                <input type="text" id="project-description">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-type">Project Type</label>
+                                <select id="project-type">
+                                    <option value="building">Building</option>
+                                    <option value="infrastructure">Infrastructure</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="project-element">Element Type</label>
+                                <select id="project-element">
+                                    <option value="slab">Slab</option>
+                                    <option value="beam">Beam</option>
+                                    <option value="column">Column</option>
+                                    <option value="wall">Wall</option>
+                                    <option value="foundation">Foundation</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="project-region">Region</label>
+                                <select id="project-region">
+                                    <option value="coastal">Coastal</option>
+                                    <option value="composite" selected>Composite</option>
+                                    <option value="arid">Arid</option>
+                                    <option value="cold">Cold</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="project-target">Target Strength (MPa)</label>
+                                <input type="number" id="project-target" value="20" min="5" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-moulds">Number of Moulds</label>
+                                <input type="number" id="project-moulds" value="10" min="1" max="100">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideProjectForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="projects-list" class="data-list">
+                    <p class="loading">Loading projects...</p>
+                </div>
+            </section>
+
+            <!-- Analytics Section -->
+            <section id="analytics" class="section hidden">
+                <div class="section-header">
+                    <h2>Model Analytics</h2>
+                    <p class="section-desc">ML model performance and feature importance</p>
+                </div>
+
+                <!-- Model Metrics -->
+                <div class="metrics-grid" id="model-metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-value" id="metric-r2">-</span>
+                        <span class="metric-label">R² Score</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="metric-rmse">-</span>
+                        <span class="metric-label">RMSE (MPa)</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="metric-mae">-</span>
+                        <span class="metric-label">MAE (MPa)</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value" id="metric-samples">-</span>
+                        <span class="metric-label">Training Samples</span>
+                    </div>
+                </div>
+
+                <!-- SHAP Feature Importance Chart -->
+                <div class="chart-container">
+                    <h4>Feature Importance (SHAP Values)</h4>
+                    <canvas id="shapImportanceChart"></canvas>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <script src="static/js/app.js"></script>
+</body>
+</html>

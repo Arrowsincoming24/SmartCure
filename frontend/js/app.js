@@ -51,16 +51,18 @@ function setupNavigation() {
 // ===================== Toast Notifications =====================
 function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container');
+    const icons = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' };
+    
     const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
-    toast.textContent = message;
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <span class="toast-icon">${icons[type] || icons.info}</span>
+        <span class="toast-message">${message}</span>
+        <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+    `;
     container.appendChild(toast);
     
-    setTimeout(() => toast.classList.add('show'), 10);
-    setTimeout(() => {
-        toast.classList.remove('show');
-        setTimeout(() => toast.remove(), 300);
-    }, 3000);
+    setTimeout(() => toast.remove(), 4000);
 }
 
 // ===================== API Helpers =====================
@@ -328,6 +330,11 @@ function renderStrengthCurve(data) {
         strengthCurveChart.destroy();
     }
     
+    // Dark theme gradient
+    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+    gradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+    gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+    
     strengthCurveChart = new Chart(ctx, {
         type: 'line',
         data: {
@@ -335,17 +342,23 @@ function renderStrengthCurve(data) {
             datasets: [{
                 label: 'Compressive Strength (MPa)',
                 data: data.curve.map(p => p.strength_mpa),
-                borderColor: '#3498db',
-                backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                borderColor: '#6366f1',
+                backgroundColor: gradient,
                 fill: true,
-                tension: 0.3,
+                tension: 0.4,
+                borderWidth: 3,
+                pointBackgroundColor: '#6366f1',
+                pointBorderColor: '#fff',
+                pointRadius: 4,
+                pointHoverRadius: 6,
             }, {
                 label: 'Target Strength',
                 data: data.curve.map(() => data.target_strength_mpa),
-                borderColor: '#e74c3c',
-                borderDash: [5, 5],
+                borderColor: '#22d3ee',
+                borderDash: [8, 4],
                 fill: false,
                 pointRadius: 0,
+                borderWidth: 2,
             }]
         },
         options: {
@@ -353,16 +366,25 @@ function renderStrengthCurve(data) {
             plugins: {
                 title: {
                     display: true,
-                    text: `Strength Development (Demould: ${data.demould_time_days ? data.demould_time_days.toFixed(2) + ' days' : 'N/A'})`
+                    text: `Strength Development (Demould: ${data.demould_time_days ? data.demould_time_days.toFixed(2) + ' days' : 'N/A'})`,
+                    color: '#f1f5f9',
+                    font: { size: 14, weight: 600 }
+                },
+                legend: {
+                    labels: { color: '#94a3b8' }
                 }
             },
             scales: {
                 x: {
-                    title: { display: true, text: 'Age (days)' }
+                    title: { display: true, text: 'Age (days)', color: '#94a3b8' },
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#64748b' }
                 },
                 y: {
-                    title: { display: true, text: 'Strength (MPa)' },
-                    beginAtZero: true
+                    title: { display: true, text: 'Strength (MPa)', color: '#94a3b8' },
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#64748b' }
                 }
             }
         }
@@ -660,11 +682,12 @@ function renderShapImportanceChart(shapData) {
                 label: 'SHAP Importance',
                 data: sorted.map(d => d.importance),
                 backgroundColor: sorted.map((_, i) => 
-                    i === 0 ? '#e74c3c' : 
-                    i < 3 ? '#f39c12' : 
-                    '#3498db'
+                    i === 0 ? '#ef4444' : 
+                    i < 3 ? '#f59e0b' : 
+                    '#6366f1'
                 ),
-                borderRadius: 4,
+                borderRadius: 6,
+                borderSkipped: false,
             }]
         },
         options: {
@@ -674,13 +697,21 @@ function renderShapImportanceChart(shapData) {
                 legend: { display: false },
                 title: {
                     display: true,
-                    text: 'Top 12 Features by SHAP Value'
+                    text: 'Top 12 Features by SHAP Value',
+                    color: '#f1f5f9',
+                    font: { size: 14, weight: 600 }
                 }
             },
             scales: {
                 x: {
-                    title: { display: true, text: 'Mean |SHAP Value|' },
-                    beginAtZero: true
+                    title: { display: true, text: 'Mean |SHAP Value|', color: '#94a3b8' },
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#64748b' }
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { size: 11 } }
                 }
             }
         }

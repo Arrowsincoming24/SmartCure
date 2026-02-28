@@ -1,12 +1,13 @@
 """
-Enhanced Concrete strength prediction and optimization service.
-Based on the original PrecastIQ implementation.
+SmartCure Concrete Optimization Service.
+Uses trained XGBoost model for strength prediction.
 """
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
+
+from .model_service import predict_strength, CURING_METHODS, get_model_insights
 
 
 @dataclass
@@ -21,13 +22,8 @@ class CostConfig:
 # Default ages for evaluation
 DEFAULT_AGES: List[float] = [0.25, 0.5, 1, 2, 3, 5, 7, 10, 14, 21, 28, 35, 42, 56]
 
-# Curing method mappings
-CURING_METHODS = {
-    0: "Cold Curing",
-    1: "Ambient/Water Curing",
-    2: "Hot Curing",
-    3: "Steam Curing",
-}
+# Re-export for backwards compatibility
+__all__ = ["predict_strength", "CURING_METHODS", "get_model_insights"]
 
 # Element type minimum demould days (more granular)
 ELEMENT_MIN_DEMOULD_DAYS: Dict[str, float] = {
@@ -106,99 +102,6 @@ INDIAN_CITY_PRESETS = {
     "pune": {"region": "composite", "ambient_temp_c": 28, "humidity_pct": 60, "rainfall_mm": 3, "curing_temp": 27},
     "jaipur": {"region": "hot_dry", "ambient_temp_c": 36, "humidity_pct": 40, "rainfall_mm": 1, "curing_temp": 34},
 }
-
-
-def calculate_water_cement_ratio(mix: Dict[str, float]) -> float:
-    """Calculate water/cement ratio."""
-    total_cementitious = mix["cement"] + mix.get("blast_furnace_slag", 0) + mix.get("fly_ash", 0)
-    if total_cementitious <= 0:
-        return 1.0
-    return mix["water"] / total_cementitious
-
-
-def build_features(mix: Dict[str, float], age_days: float, curing_temp_c: float, curing_method: int) -> Dict[str, float]:
-    """Build feature set for prediction (ML-style)."""
-    cement = max(float(mix["cement"]), 1e-6)
-    water = max(float(mix["water"]), 1e-6)
-    binder = cement + float(mix.get("blast_furnace_slag", 0)) + float(mix.get("fly_ash", 0))
-    binder = max(binder, 1e-6)
-    
-    return {
-        "cement": cement,
-        "blast_furnace_slag": float(mix.get("blast_furnace_slag", 0)),
-        "fly_ash": float(mix.get("fly_ash", 0)),
-        "water": water,
-        "superplasticizer": float(mix.get("superplasticizer", 0)),
-        "coarse_aggregate": float(mix.get("coarse_aggregate", 0)),
-        "fine_aggregate": float(mix.get("fine_aggregate", 0)),
-        "age": float(age_days),
-        "curing_temp": float(curing_temp_c),
-        "maturity_index": float(curing_temp_c) * float(age_days),
-        "curing_method": int(curing_method),
-        "wc_ratio": water / cement,
-        "binder_content": binder,
-        "agg_binder_ratio": (float(mix.get("coarse_aggregate", 0)) + float(mix.get("fine_aggregate", 0))) / binder,
-        "scm_ratio": (float(mix.get("blast_furnace_slag", 0)) + float(mix.get("fly_ash", 0))) / binder,
-        "paste_volume": (cement + water + float(mix.get("superplasticizer", 0))) / 1000.0,
-        "log_age": math.log1p(max(age_days, 0.0)),
-        "sp_effectiveness": float(mix.get("superplasticizer", 0)) / water if water > 0 else 0,
-    }
-
-
-def predict_strength(
-    mix: Dict[str, float],
-    age_days: float,
-    curing_temp_c: float,
-    curing_method: int,
-) -> float:
-    """
-    Predict concrete compressive strength using enhanced model.
-    This is a simplified approximation of the ML model.
-    """
-    features = build_features(mix, age_days, curing_temp_c, curing_method)
-    
-    # Base strength from w/c ratio (Abrams' law)
-    wc_ratio = features["wc_ratio"]
-    base_strength = 120 / (0.5 + wc_ratio) - 20
-    
-    # Maturity factor (Nurse-Saul approximation)
-    reference_temp = 20
-    maturity = age_days * max(0, curing_temp_c + 10)
-    ref_maturity = 28 * (reference_temp + 10)
-    
-    # Strength development factor
-    alpha = 0.7
-    development = alpha * math.log(1 + maturity / ref_maturity * 10) / math.log(10)
-    development = min(1.3, max(0.1, development))
-    
-    # Curing method efficiency
-    curing_efficiency = {
-        0: 0.85,   # Cold - slower
-        1: 1.0,    # Ambient - standard
-        2: 1.10,   # Hot - faster
-        3: 1.20,   # Steam - fastest
-    }
-    
-    # SCM bonus (late strength gain)
-    scm_bonus = 0
-    if mix.get("fly_ash", 0) > 0:
-        scm_bonus += 0.05 * min(1, age_days / 28)
-    if mix.get("blast_furnace_slag", 0) > 0:
-        scm_bonus += 0.08 * min(1, age_days / 28)
-    
-    # Superplasticizer bonus
-    sp_bonus = min(0.1, mix.get("superplasticizer", 0) * 0.01)
-    
-    # Temperature effect on early age strength
-    temp_factor = 1.0
-    if curing_temp_c < 15:
-        temp_factor = 0.8 + (curing_temp_c / 75)
-    elif curing_temp_c > 35:
-        temp_factor = 1.1 - (curing_temp_c - 35) * 0.01
-    
-    strength = base_strength * development * curing_efficiency.get(curing_method, 1.0) * (1 + scm_bonus + sp_bonus) * temp_factor
-    
-    return max(0.5, round(strength, 2))
 
 
 def demould_time_days(

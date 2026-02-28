@@ -13,8 +13,8 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import db
 from .live_weather import fetch_live_conditions
+from .model_service import predict_strength, CURING_METHODS, get_model_insights
 from .optimizer import (
-    CURING_METHODS,
     CostConfig,
     ELEMENT_MIN_DEMOULD_DAYS,
     INDIAN_CITY_PRESETS,
@@ -23,9 +23,7 @@ from .optimizer import (
     evaluate_strategy,
     feasibility_snapshot,
     generate_consultation,
-    get_model_insights,
     optimize_strategies,
-    predict_strength,
     simulate_curve,
 )
 from .schemas import (
